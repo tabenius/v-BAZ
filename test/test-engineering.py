@@ -20,7 +20,7 @@ class EngineeringWorkbenchTests(unittest.TestCase):
         self.assertIn("form-action 'none'", self.doc)
         self.assertNotIn("<script src=", self.doc)
         self.assertNotIn("https://", self.doc)
-        self.assertNotIn("http://", self.doc)
+        # The required SVG namespace is an http:// URI, not a network request.\n        self.assertNotIn("fetch(", self.doc)\n        self.assertNotIn("XMLHttpRequest", self.doc)\n        self.assertNotIn("WebSocket(", self.doc)
 
     def test_three_examples_and_editor(self):
         for phrase in ("DAQ · 8 channels", "CAD ↔ Forge", "CNC plasma",

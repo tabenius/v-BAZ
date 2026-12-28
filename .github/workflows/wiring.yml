@@ -20,6 +20,9 @@ jobs:
       - name: Static wiring checks
         run: sh test/check-wiring.sh
 
+      - name: Engineering editor package checks
+        run: python3 test/test-engineering.py
+
       - name: shellcheck (informational)
         continue-on-error: true
         run: |

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PLACEHOLDER'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>v-BAZ Engineering Workbench · offline examples</title>
+<style>
+:root{color-scheme:dark;font:15px/1.5 system-ui,sans-serif;background:#141e23;color:#f1e7d0}
+*{box-sizing:border-box}body{max-width:1220px;margin:auto;padding:20px}header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:1.75rem;color:#90c7db;margin:0}h2{font-size:1.15rem;color:#edb879}p,small{color:#bec8c8}
+nav,.actions{display:flex;gap:8px;flex-wrap:wrap}button,.pick{border:1px solid #557786;border-radius:7px;background:#21363e;color:#f4eddc;padding:9px 13px;cursor:pointer}
+button:focus-visible,textarea:focus-visible,.pick:focus-within{outline:2px solid #f4c77c}button[aria-pressed=true]{background:#29576a;border-color:#94d0e7}
+main{display:grid;grid-template-columns:minmax(320px,1fr) minmax(290px,1fr);gap:20px;margin-top:20px}
+.panel{border:1px solid #42606b;border-radius:12px;padding:17px;background:#1a2930;min-width:0}
+textarea{width:100%;height:420px;resize:vertical;border-radius:8px;padding:12px;background:#0d191e;color:#bce6df;border:1px solid #52717c;font:13px/1.5 ui-monospace,monospace;tab-size:2}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;background:#0d191e;border-radius:7px;padding:10px}
+svg{max-width:100%;height:auto;border-radius:7px;background:#0e2028}#errors{color:#ffb6a8}#status{color:#bce6df}
+.legend{border-top:1px solid #39515c;padding-top:12px}input[type=file]{display:none}
+@media(max-width:780px){main{grid-template-columns:1fr}}
+</style></head>
+<body><header><div><h1>v-BAZ / Engineering Workbench</h1><small>Portable, offline, data-only artifact editor · alpha</small></div><nav id="examples" aria-label="Example designs"></nav></header>
+<p>Edit a proposed engineering artifact, inspect its relationships and export the JSON. Nothing is uploaded or executed. This is <strong>not</strong> a KiCad schematic editor, CNC controller, source-code interpreter, or manufacturing approval system.</p>
+<main><section class="panel"><h2>Artifact source</h2><textarea id="source" aria-label="Engineering artifact JSON" spellcheck="false"></textarea>
+<div class="actions"><button id="validate">Validate and preview</button><button id="save">Export JSON</button><label class="pick" for="upload">Import local JSON</label><input id="upload" type="file" accept=".json,application/json"></div>
+<p id="status" role="status" aria-live="polite"></p><p id="errors" role="alert"></p></section>
+<section class="panel"><h2>Bounded preview</h2><svg id="diagram" viewBox="0 0 500 320" role="img" aria-label="Artifact relationship diagram"></svg>
+<p id="summary"></p><h2>Components / relationships</h2><pre id="details"></pre>
+<p class="legend"><strong>Source → derived → proposed.</strong> Example data are illustrative only. Netlists and measured values require actual tool output. Use KiCad and review gates for hardware edits; use Forge/Frog for workflow execution.</p></section></main>
+<script>
+"use strict";
+const version="ragbaz.vbaz.engineering-example/1";
+const examples=[
+{name:"DAQ · 8 channels",artifact:{schema:version,id:"daq-ads131m08",kind:"electronics",title:"ESP32-S3 + ADS131M08 precision acquisition",status:"proposal",units:"none",nodes:[
+{id:"power",label:"Protected supplies",type:"power"},{id:"inputs",label:"8 × conditioned inputs",type:"sensors"},
+{id:"adc",label:"ADS131M08",type:"adc"},{id:"mcu",label:"ESP32-S3",type:"controller"},
+{id:"usb",label:"USB / data collector",type:"interface"},{id:"evidence",label:"Measurement evidence",type:"record"}],
+links:[{from:"power",to:"adc",label:"AVDD / DVDD"},{from:"inputs",to:"adc",label:"differential signals"},{from:"adc",to:"mcu",label:"SPI / DRDY"},{from:"mcu",to:"usb",label:"samples"},{from:"usb",to:"evidence",label:"raw + calibration"}],
+notes:["No unconditioned 0–10 V, 4–20 mA or arc-voltage direct inputs.","Eight simultaneous channels are proposed, not characterized.","KiCad source and a calibrated bench test are still required."]}},
+{name:"CAD ↔ Forge",artifact:{schema:version,id:"cad-forge",kind:"workflow",title:"CAD / Forge evidence and Frog coordination",status:"proposal",units:"none",nodes:[
+{id:"kicad",label:"KiCad source",type:"source"},{id:"edi",label:"CAD / SQLite index",type:"index"},{id:"forge",label:"Forgejo / Akka",type:"ci"},{id:"frog",label:"Frog tasks",type:"coordination"},{id:"review",label:"WeftMark / Nostoi",type:"record"}],
+links:[{from:"kicad",to:"edi",label:"saved export"},{from:"kicad",to:"forge",label:"source revision"},{from:"forge",to:"review",label:"check evidence"},{from:"frog",to:"forge",label:"task / verify"},{from:"edi",to:"review",label:"source references"}],
+notes:["GitHub remains authoritative until a reviewed migration.","Mirror and CI observations must bind exact source revisions.","Frog task creation needs an authenticated local coordinator."]}},
+{name:"CNC plasma",artifact:{schema:version,id:"plasma-fixture",kind:"manufacturing",title:"CNC plasma fixture prototype",status:"proposal",units:"mm",nodes:[
+{id:"cad",label:"Parametric design",type:"source"},{id:"drawing",label:"DXF + drawing",type:"artifact"},{id:"cam",label:"Reviewed CAM",type:"process"},{id:"machine",label:"Guarded plasma table",type:"machine"},{id:"inspect",label:"Dimensional inspection",type:"record"}],
+links:[{from:"cad",to:"drawing",label:"geometry"},{from:"drawing",to:"cam",label:"toolpath design"},{from:"cam",to:"machine",label:"operator approval"},{from:"machine",to:"inspect",label:"test coupon"}],
+notes:["No G-code execution or torch-height control in this editor.","Independent emergency stop, extraction, enclosure and electrical safety are required.","Tight tolerances need machining and metrology after plasma cutting."]}}
+];
+const el=id=>document.getElementById(id);
+const svgNS="http://www.w3.org/2000/svg";
+function svg(tag,attributes,text){const e=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attributes||{}))e.setAttribute(k,String(v));if(text!==undefined)e.textContent=String(text);return e}
+function safe(obj){
+ if(!obj||typeof obj!=="object"||Array.isArray(obj)||obj.schema!==version)throw Error("Unsupported schema");
+ const keys=Object.keys(obj);if(keys.some(x=>!["schema","id","kind","title","status","units","nodes","links","notes"].includes(x)))throw Error("Unknown top-level field");
+ const str=(v,max)=>typeof v==="string"&&v.length>0&&v.length<=max&&!/[\x00-\x1f]/.test(v);
+ if(!str(obj.id,80)||!str(obj.title,140)||!["electronics","workflow","manufacturing"].includes(obj.kind)||obj.status!=="proposal"||!["none","mm"].includes(obj.units))throw Error("Invalid metadata: only unapproved proposals are supported");
+ if(!Array.isArray(obj.nodes)||obj.nodes.length<1||obj.nodes.length>16||!Array.isArray(obj.links)||obj.links.length>24||!Array.isArray(obj.notes)||obj.notes.length>12)throw Error("Collection size exceeded");
+ const ids=new Set();
+ for(const n of obj.nodes){if(!n||Object.keys(n).some(k=>!["id","label","type"].includes(k))||!str(n.id,35)||!str(n.label,90)||!str(n.type,32)||ids.has(n.id))throw Error("Invalid or duplicate node");ids.add(n.id)}
+ for(const l of obj.links){if(!l||Object.keys(l).some(k=>!["from","to","label"].includes(k))||!ids.has(l.from)||!ids.has(l.to)||!str(l.label,80))throw Error("Invalid link")}
+ if(obj.notes.some(n=>!str(n,200)))throw Error("Invalid note");
+ return obj
+}
+function show(doc){
+ const diagram=el("diagram");diagram.replaceChildren();const nodes=doc.nodes,coords={};
+ nodes.forEach((n,i)=>{const a=2*Math.PI*i/nodes.length-Math.PI/2;coords[n.id]={x:250+160*Math.cos(a),y:158+105*Math.sin(a)}});
+ for(const l of doc.links){const a=coords[l.from],b=coords[l.to];diagram.append(svg("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:"#689eb1","stroke-width":2}));const m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};diagram.append(svg("text",{x:m.x,y:m.y-4,fill:"#c9d5d5","font-size":10,"text-anchor":"middle"},l.label))}
+ for(const n of nodes){const p=coords[n.id];diagram.append(svg("rect",{x:p.x-74,y:p.y-20,width:148,height:40,rx:9,fill:"#234553",stroke:"#91bfc8"}));diagram.append(svg("text",{x:p.x,y:p.y+4,fill:"#f4e3bf","font-size":11,"text-anchor":"middle"},n.label))}
+ el("summary").textContent=doc.title+" · "+doc.kind+" · "+doc.nodes.length+" nodes / "+doc.links.length+" links · proposed, not validated";
+ el("details").textContent=doc.nodes.map(n=>n.id+" — "+n.label+" ("+n.type+")").join("\n")+"\n\n"+doc.notes.map(n=>"• "+n).join("\n");
+}
+function validate(){el("errors").textContent="";try{const input=el("source").value;if(new Blob([input]).size>65536)throw Error("Maximum JSON input is 64 KiB");const doc=safe(JSON.parse(input));show(doc);el("status").textContent="Valid example schema. No engineering validation has been performed.";return doc}catch(e){el("status").textContent="";el("errors").textContent="Not accepted: "+e.message;el("diagram").replaceChildren();el("summary").textContent="";el("details").textContent="";return null}}
+function choose(index){el("source").value=JSON.stringify(examples[index].artifact,null,2);[...el("examples").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===index?"true":"false"));validate()}
+examples.forEach((ex,i)=>{const b=document.createElement("button");b.type="button";b.textContent=ex.name;b.addEventListener("click",()=>choose(i));el("examples").append(b)});
+el("validate").addEventListener("click",validate);
+el("save").addEventListener("click",()=>{const doc=validate();if(!doc)return;const blob=new Blob([JSON.stringify(doc,null,2)+"\n"],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=doc.id+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)});
+el("upload").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;if(f.size>65536){el("errors").textContent="Import limited to 64 KiB";return}el("source").value=await f.text();validate();e.target.value=""});
+choose(0);
+</script></body></html>

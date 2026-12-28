@@ -95,7 +95,12 @@ VBAZ_OFFLINE_FIRMWARE='$FIRMWARE'
 EOF
 rm -f "$reposf"
 
-# --- 5. Rebekah image (optional) ------------------------------------------
+# --- 5. Portable engineering workbench ------------------------------------
+# Small, entirely static/editor-only. No network, CAD execution or hardware writes.
+mkdir -p "$OUT/engineering"
+cp "$REPO/engineering/index.html" "$OUT/engineering/index.html"
+
+# --- 6. Rebekah image (optional) ------------------------------------------
 # For a gap-less offline first boot of the default AI platform, stage a
 # prebuilt Rebekah OCI image tarball. Point VBAZ_REBEKAH_TARBALL at a
 # `docker save`/`nerdctl save`-style tar(.gz); the Windows installer copies it

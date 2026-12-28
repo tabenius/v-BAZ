@@ -55,6 +55,10 @@ partition, sets up the KVM/libvirt/QEMU + Firecracker + Docker/containerd +
 Kata stack, creates the **ZFS pool** on D: with datasets wired into each
 runtime, then flips the boot default to the installed system.
 
+## Offline engineering workbench (alpha)
+
+v-BAZ now bundles a [self-contained engineering example editor](docs/ENGINEERING-WORKBENCH.md) for DAQ, CAD/Forge and CNC plasma workflows. It validates and exports bounded *proposed* JSON artifacts without network access or hardware execution. The installer places the offline page at `/opt/vbaz/engineering/index.html` on the Alpine host; it is not yet a Rebekah console plugin or a native KiCad editor.
+
 ## Default AI platform: Rebekah
 
 v-BAZ ships **[Rebekah](https://github.com/tabenius/rebekah)** as its default AI

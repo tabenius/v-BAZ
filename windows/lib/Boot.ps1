@@ -98,6 +98,13 @@ function Assert-VBazEspSpace {
         $need += & $sizeOf $Config.RebekahGatewayTlsKey
     }
 
+    # Self-contained, data-only engineering editor is a small optional first-boot asset.
+    $engineering = Join-Path $RepoRoot 'engineering\index.html'
+    if ($Config.OfflineBundleDir -and (Test-Path (Join-Path $Config.OfflineBundleDir 'engineering\index.html'))) {
+        $engineering = Join-Path $Config.OfflineBundleDir 'engineering\index.html'
+    }
+    $need += & $sizeOf $engineering
+
     # FAT allocation overhead and rounding headroom.
     $need = [int64]($need + 32MB)
 
@@ -172,6 +179,19 @@ function Install-VBazBoot {
             $splash = Join-Path $RepoRoot 'assets\original\vbaz-splash.png'
             if (Test-Path $splash) { Copy-Item $splash (Join-Path $espDir 'splash.png') -Force }
             else { Write-VBazLog 'splash image not found (assets\original\vbaz-splash.png); rEFInd will boot without a banner.' -Level WARN }
+
+            # Keep the engineering workbench on the ESP only until first boot.
+            # Static HTML only: no user design files, credentials, or running code.
+            $engineeringSrc = Join-Path $RepoRoot 'engineering\index.html'
+            if ($Config.OfflineBundleDir -and (Test-Path (Join-Path $Config.OfflineBundleDir 'engineering\index.html'))) {
+                $engineeringSrc = Join-Path $Config.OfflineBundleDir 'engineering\index.html'
+            }
+            if (Test-Path $engineeringSrc) {
+                $engineeringDir = Join-Path $espDir 'engineering'
+                New-Item -ItemType Directory -Force -Path $engineeringDir | Out-Null
+                Copy-Item $engineeringSrc (Join-Path $engineeringDir 'index.html') -Force
+                Write-VBazLog 'Data-only engineering editor staged for first-boot installation.' -Level INFO
+            }
 
             # Offline: stage the local apk repo + its signing key on the ESP so
             # the first boot installs with no network.

@@ -360,6 +360,18 @@ finalize_boot() {
         log "WARN: $conf missing - the installed system may not become the default boot entry"
     fi
 
+    # Install the bounded, offline engineering workbench on the host root.
+    # This is static HTML, NOT the KiCad editor or an executable DAQ controller.
+    # The ESP copy is transient; do not persist user project contents there.
+    editor="$dir/engineering/index.html"
+    if [ -f "$editor" ]; then
+        mkdir -p "$MNT/opt/vbaz/engineering"
+        cp "$editor" "$MNT/opt/vbaz/engineering/index.html" || die "could not install engineering workbench"
+        chmod 0644 "$MNT/opt/vbaz/engineering/index.html"
+        rm -f "$editor"
+        log "engineering workbench installed: /opt/vbaz/engineering/index.html"
+    fi
+
     # Remove the apkovl from the ESP root so the diskless overlay stops
     # loading; the installed system now boots directly.
     rm -f "$ESPMNT/vbaz.apkovl.tar.gz" 2>/dev/null || true

@@ -36,6 +36,8 @@ offline/bundle.env
 
 Copy the `offline/` directory to the Windows machine.
 
+The offline bundle also includes `engineering/index.html`, a standalone browser editor with bounded DAQ, CAD/Forge and CNC examples. You may use it on the preparation machine without installing v-BAZ. During v-BAZ first boot, the installer stages this small static page and the Alpine provisioner installs it to `/opt/vbaz/engineering/index.html`. See [Engineering Workbench](ENGINEERING-WORKBENCH.md). No user designs are placed on the ESP.
+
 ## Step 2 — install offline
 
 ```powershell
